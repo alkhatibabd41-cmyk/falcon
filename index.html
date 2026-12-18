@@ -50,3 +50,243 @@ input,textarea{font:inherit;max-width:100%;border:2px solid #0b7f9e;border-radiu
 </style><meta name="theme-color" content="#0b7f9e">
 </head>
 <body>
+<main><header><span>🦅 صقور التعلّم · V4 Pro</span><span id="score"></span></header><div id="app" tabindex="-1"></div></main>
+<script>const $=s=>document.querySelector(s),app=$('#app');
+const AV=['🦅','🦁','🐱','🐼','🦊','🐢'],DB={list:[],id:0};
+const day=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('en-CA');
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num0=(v,d=0)=>Number.isFinite(+v)&&+v>=0?Math.floor(+v):d,obj=v=>v&&typeof v=='object'?v:{};
+const clean=(p={})=>{const g=Math.min(8,Math.max(1,num0(p.g,1)));return{id:num0(p.id)||Date.now()+Math.floor(Math.random()*1e6),name:String(p.name||'بطل').slice(0,20),av:AV.includes(p.av)?p.av:'🦅',g,age:g<3?0:g<6?1:2,stars:num0(p.stars),best:obj(p.best),pts:obj(p.pts),stats:obj(p.stats),lv:obj(p.lv),hist:Array.isArray(p.hist)?p.hist.slice(-100):[],days:Array.isArray(p.days)?p.days.slice(-400):[],today:obj(p.today),last:String(p.last||''),act:obj(p.act),time:obj(p.time),done:obj(p.done),review:obj(p.review),mute:!!p.mute,calm:!!p.calm}};
+let S=clean(),idb=null;
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const old=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+let pt=0;const flush=()=>{clearTimeout(pt);pt=0;DB.t=Date.now();const txt=JSON.stringify(DB);if(idb)try{idb.transaction('kv','readwrite').objectStore('kv').put(JSON.parse(txt),'db')}catch(e){}try{localStorage.setItem('fq4',txt)}catch(e){}};
+const persist=()=>{if(!pt)pt=setTimeout(flush,500)};
+addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+const load=d=>{if(!d||!Array.isArray(d.list)||d.list.length<1||d.list.length>20)throw Error('bad');const seen=new Set(),list=d.list.map(clean).map(p=>{while(seen.has(p.id))p.id+=1;seen.add(p.id);return p});return{list,id:d.id}};
+const save=()=>{persist();document.body.classList.toggle('calm',!!S.calm);$('#score').textContent='⭐ '+S.stars};
+const use=id=>{S=DB.list.find(p=>p.id==id)||DB.list[0];DB.id=S.id};
+async function boot(){let d=null;try{const o=indexedDB.open('falcon',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');idb=await req(o);d=await req(idb.transaction('kv').objectStore('kv').get('db'))}catch(e){}
+{const b=old('fq4');if(b&&(!d||(b.t||0)>(d.t||0)))d=b}navigator.storage?.persist?.();try{const x=load(d);DB.list=x.list;DB.id=x.id;DB.pin=d.pin}catch(e){DB.list=[]}if(DB.list.length){}else DB.list=[clean(old('fq3')||old('fq2')||{})];use(DB.id);home()}
+/* لكل مادة: ثلاث فئات عمرية مفصولة بـ ~ ، وكل سؤال: السؤال|الصحيح|خطأ|خطأ */
+const G={
+'اللغة العربية':['📖','#0b7f9e','قراءة وقواعد وإملاء',`الحروف والحركات|الفتحة صوتها «أَ»، والضمة «أُ»، والكسرة «إِ».|الحركة في «بُ»|الضمة|الفتحة|الكسرة|أول حرف في «قلم»|ق|ل|م
+اللام الشمسية والقمرية|اللام القمرية تُنطق (القمر)، والشمسية لا تُنطق (الشمس).|لام شمسية|النور|الباب|الكتاب|لام قمرية|القلم|التمر|السماء
+أقسام الكلام|الكلمة اسم أو فعل أو حرف.|«يلعب»|فعل|اسم|حرف|«في»|حرف|فعل|اسم
+الجملة الاسمية|تتكون من مبتدأ وخبر مرفوعين: العلمُ نورٌ.|المبتدأ في «الجوُّ جميلٌ»|الجوُّ|جميلٌ|لا يوجد|الخبر في «البابُ مفتوحٌ»|مفتوحٌ|البابُ|لا يوجد
+الفاعل والمفعول به|الفاعل مرفوع، والمفعول به منصوب.|الفاعل في «كتب الطالبُ الدرسَ»|الطالبُ|الدرسَ|كتب|المفعول به في «أكل الولدُ التفاحةَ»|التفاحةَ|الولدُ|أكل
+كان وأخواتها|ترفع الاسم وتنصب الخبر: كان الجوُّ صحوًا.|كان البيتُ ___|واسعًا|واسعٌ|واسعٍ|من أخوات كان|أصبح|إنّ|لعلّ
+إنّ وأخواتها|تنصب الاسم وترفع الخبر: إنّ الصدقَ منجاةٌ.|إنّ ___ مجتهدٌ|الطالبَ|الطالبُ|الطالبِ|حرف يفيد التمني|ليت|كأنّ|لكنّ
+البلاغة: التشبيه|أركانه: المشبه والمشبه به وأداة التشبيه ووجه الشبه.|المشبه به في «خالد كالأسد»|الأسد|خالد|الكاف|أداة التشبيه في «العلم مثل النور»|مثل|العلم|النور`],
+'الرياضيات':['🔢','#f97316','Math',`Addition to 20|Make ten first: 8 + 5 = 8 + 2 + 3.|8 + 5|13|12|14|9 + 7|16|15|17
+Place value|In 47, the 4 means 4 tens.|Tens in 63|6|3|63|30 + 9|39|12|309
+Multiplication|3 × 4 means 3 groups of 4.|6 × 7|42|36|48|24 ÷ 4|6|8|4
+Fractions|Equal fractions name the same amount: 1/2 = 2/4.|Equal to 1/3|2/6|2/3|3/6|Larger fraction|3/4|1/4|2/4
+Decimals|0.5 is five tenths.|1.2 + 0.35|1.55|1.47|4.7|0.6 × 10|6|0.06|60
+Ratios and percent|25% means 25 out of 100.|20% of 50|10|20|25|Ratio of 4 to 8|1:2|2:1|4:1
+Integers and equations|Do the same to both sides to solve.|2x + 3 = 11, x =|4|7|5|-5 + 8|3|-3|13
+Linear functions|In y = mx + b, m is the slope.|Slope of y = 3x + 2|3|2|5|Legs 3 and 4, hypotenuse|5|7|12`],
+'English':['🔤','#22a06b','Literacy and language arts',`Short vowels|cat, bed, pig, dog, sun.|Short a word|map|make|rain|Rhymes with "hen"|pen|pin|hat
+Nouns and verbs|A noun names; a verb shows action.|Verb|run|ball|happy|Noun|school|jump|quickly
+Main idea|The main idea is what a text is mostly about.|Details should…|support the idea|change the topic|end the text|A title helps you…|predict the topic|count words|spell
+Context clues|Nearby words help explain a new word.|"Parched, he drank." Parched means|thirsty|sleepy|happy|"Tiny, not huge." Tiny means|small|loud|old
+Figurative language|A simile uses like or as.|A simile|fast as a cheetah|time is money|the sun smiled|"The leaves danced" is|personification|a simile|a fact
+Claims and evidence|A claim is supported by facts.|Best evidence|survey results|a guess|a wish|A claim is|an arguable statement|a page number|a title
+Point of view|First person uses I; third uses he, she, they.|"I opened the box."|first person|third person|second person|Narrator knows all thoughts|omniscient|limited|first person
+Theme and irony|Theme is the message of a story.|A theme is|a life lesson|the setting|a character|A fire station burning is|irony|alliteration|rhyme`],
+'العلوم':['🔬','#8b5cf6','Science',`Light and sound|Sound is made by vibrations.|Sound comes from|vibration|color|shadow|A shadow forms when light is|blocked|heated|heard
+Matter|Solids keep shape; liquids flow.|A liquid|juice|brick|spoon|Ice melting becomes|water|steam only|sand
+Life cycles|Butterfly: egg, caterpillar, pupa, adult.|After the egg|caterpillar|pupa|adult|Plants start from|seeds|rocks|clouds
+Energy|Energy can move and change form.|A battery stores|chemical energy|sound|wind|Moving objects have|kinetic energy|no energy|only heat
+Earth and space|Earth spins once a day and orbits the Sun yearly.|Day and night come from|Earth's rotation|the Moon|clouds|Closest planet to the Sun|Mercury|Venus|Earth
+Cells|Cells are the basic units of life.|Control centre of a cell|nucleus|wall|membrane|Plant cells make food in|chloroplasts|nucleus|vacuole
+Plate tectonics|Earth's plates move slowly.|Earthquakes often occur at|plate boundaries|clouds|deserts only|Outer layer of Earth|crust|core|mantle
+Forces and motion|Newton's 2nd law: F = m × a.|2 kg at 3 m/s², force|6 N|5 N|1.5 N|Unit of force|newton|joule|watt`],
+'الدراسات الاجتماعية':['🌍','#0284c7','Social Studies',`Community helpers|A community is where people live and work.|Puts out fires|firefighter|teacher|chef|A rule helps us|stay safe|get lost|be late
+Maps|A map key explains symbols.|Map symbols are in the|key|title page|index|Sunrise is in the|east|west|north
+Communities|Urban means city; rural means countryside.|A farm area is|rural|urban|polar|Citizens can|vote|ignore laws|own the sea
+Regions|A region shares common features.|A very dry region|desert|rainforest|wetland|Goods sent to other countries|exports|imports|taxes
+Early America|Thirteen colonies became the United States.|US independence declared in|1776|1492|1900|Number of first colonies|13|50|7
+Ancient civilizations|Early civilizations grew near rivers.|Egypt grew along the|Nile|Amazon|Danube|Cuneiform came from|Mesopotamia|Rome|China
+World geography|Latitude measures north and south.|0° latitude|Equator|Prime Meridian|Pole|Largest continent|Asia|Africa|Europe
+US government|Three branches: legislative, executive, judicial.|Makes laws|Congress|courts|President|The first 10 amendments|Bill of Rights|Magna Carta|Treaty`]};
+const O={
+'التربية الإسلامية':['🕌','#0d9488','آداب وعبادات',`ماذا نقول قبل الأكل؟|بسم الله|مع السلامة|صباح الخير;ماذا نقول بعد العطاس؟|الحمد لله|شكرًا|أهلًا;تحية الإسلام|السلام عليكم|مرحبًا|إلى اللقاء~كم عدد أركان الإسلام؟|5|3|7;كم صلاة مفروضة في اليوم؟|5|4|6;الشهر الذي نصومه|رمضان|شوال|رجب~كم عدد أركان الإيمان؟|6|5|7;أول سورة في المصحف|الفاتحة|البقرة|الناس;هاجر النبي ﷺ إلى…|المدينة المنورة|الطائف|القدس`],
+'الذكاء والمنطق':['🧠','#db2777','أنماط وألغاز',`🔴🔵🔴🔵 ثم؟|🔴|🟢|🟡;أيّها مختلف؟|🚗|🍎|🍌;1، 2، 3، ثم؟|4|6|2~2، 4، 6، ثم؟|8|7|10;قلم : يكتب ، مقص : …|يقص|يرسم|يقرأ;إذا كان أمس الأحد فغدًا…|الثلاثاء|الاثنين|السبت~1، 4، 9، 16، ثم؟|25|20|32;1، 1، 2، 3، 5، ثم؟|8|7|10;كل الصقور طيور، وشاهين صقر، إذن شاهين…|طائر|سمكة|لا نعرف`],
+'البرمجة والتقنية':['💻','#4f46e5','Coding',`To type we use a…|keyboard|spoon|shoe;A robot follows…|instructions|dreams|smells;Keep your password…|secret|on the wall|public~Steps to solve a task are an…|algorithm|album|alarm;A mistake in code is a…|bug|bee|byte;Repeating steps is a…|loop|list|link~"If it rains, take an umbrella" is a…|condition|loop|variable;A named box that stores a value|variable|sensor|server;A strange link arrives. You…|ask an adult|click it|share it`],
+'المال والأعمال':['💰','#d97706','الادخار والبيع',`أين نحفظ نقودنا الصغيرة؟|في الحصالة|في الحذاء|في الثلاجة;أيّها حاجة؟|الماء|اللعبة|الحلوى;لنشتري نحتاج إلى…|المال|الرمل|الورق الأبيض~معك 10 واشتريت بـ 6، الباقي؟|4|6|16;الادخار يعني…|حفظ المال لوقت لاحق|صرفه كله|إضاعته;البائع…|يبيع السلع|يقود الطائرة|يعالج المرضى~الربح هو…|البيع بأكثر من التكلفة|البيع بأقل منها|الشراء فقط;الميزانية هي…|خطة للدخل والمصروف|نوع من العملات|اسم متجر;اشتريت بـ 20 وبعت بـ 35، الربح؟|15|55|20`],
+'المخترعون':['💡','#ca8a04','علماء واختراعات',`من اخترع المصباح العملي المشهور؟|إديسون|نيوتن|ابن بطوطة;الطائرة تطير في…|السماء|البحر|الرمل;نتصل بالآخرين بواسطة…|الهاتف|المكنسة|الوسادة~من رواد الطيران بالطائرة؟|الأخوان رايت|ماري كوري|الخوارزمي;عالم عربي اشتهر بالطب|ابن سينا|إديسون|بِل;يُنسب اختراع الهاتف إلى|غراهام بِل|أينشتاين|نيوتن~مؤسس علم الجبر|الخوارزمي|ابن خلدون|المتنبي;رائد علم البصريات|ابن الهيثم|الإدريسي|سيبويه;اكتشفت ماري كوري عنصر…|الراديوم|الحديد|الذهب`]};
+const W=[['باب 🚪','قمر 🌙','أسد 🦁'],['كتاب 📘','زهرة 🌸','سفينة 🚢'],['مكتبة 📚','طائرة ✈️','حديقة 🌳']];
+const FILL=['أنا ___ التفاحة|آكلُ|أشربُ|ألبسُ;ننام في ___|الليل|الملعب|القلم;I ___ a boy.|am|is|are;The cat ___ small.|is|am|are','ذهبتُ ___ المدرسة|إلى|هل|لم;الطلابُ ___ في الفصل|يقرؤون|يقرأ|تقرأ;She ___ milk every day.|drinks|drink|drinking;They ___ playing now.|are|is|am','لم ___ الطالبُ عن الحضور|يتأخرْ|يتأخرُ|يتأخرَ;كلّما قرأتَ ___ معرفتك|زادت|تزيدُ أن|زائد;If it rains, we ___ inside.|will stay|stayed|staying;He has ___ his homework.|finished|finish|finishing'];
+const PAIRS=[[['كبير','صغير'],['ليل','نهار'],['فوق','تحت'],['حار','بارد']],[['سعيد','حزين'],['قريب','بعيد'],['سريع','بطيء'],['قديم','جديد'],['قوي','ضعيف']],[['الكرم','البخل'],['الصدق','الكذب'],['النجاح','الفشل'],['الأمل','اليأس'],['العلم','الجهل'],['التواضع','الكبر']]];
+const pool=(n,l)=>{if(n=='الرياضيات')return ten(gradeGen[at(l)]);const g=at(l),p=G[n][3].split('\n')[g].split('|');return[p.slice(2,6),p.slice(6,10),X[n].split('\n')[g].split('|').slice(2,6),...(n=='اللغة العربية'?AR[g]:[])]};
+const WD=[['قطة|🐱','جمل|🐪','قمر|🌙','بيت|🏠','سمك|🐟'],['مدرسة|🏫','حديقة|🌳','طائرة|✈️','سفينة|🚢','تفاحة|🍎'],['مستشفى|🏥','صاروخ|🚀','مكتبة|📚','بركان|🌋','مجهر|🔬']];
+const T=`Place Value: Numbers to One Million|Value of 7 in 472,015|70,000|7,000|700,000|300,000 + 40 + 5|300,045|300,405|345
+Multiplication and Division Basic Facts|8 × 7|56|54|64|63 ÷ 9|7|8|6
+Multiply by One-Digit Numbers|34 × 6|204|184|240|125 × 4|500|400|520
+Multiply Greater Numbers|23 × 15|345|138|325|40 × 60|2,400|240|24,000
+Divide by One-Digit Numbers|96 ÷ 4|24|23|26|47 ÷ 5|9 R2|8 R5|9 R3
+Use Operations with Whole Numbers to Solve Problems|3 boxes of 12 pens, 5 used. Left?|31|36|20|4 times as many as 9|36|13|45
+Number Patterns, Factors, and Divisibility|A factor of 24|6|5|7|A prime number|13|15|21
+Fraction Equivalence and Ordering|Equal to 2/3|4/6|3/4|2/6|Greater fraction|5/8|3/8|1/8
+Add and Subtract Fractions|2/8 + 3/8|5/8|5/16|6/8|7/10 - 4/10|3/10|3/0|11/10
+Multiplication of a Fraction and a Whole Number|3 × 1/4|3/4|3/12|4/3|5 × 2/3|10/3|10/15|7/3
+Compare and Add and Subtract Decimals|Greater number|0.7|0.07|0.65|0.3 + 0.45|0.75|0.48|7.5
+Collect, Represent, and Analyze Numerical Data|Range of 2, 5, 9|7|9|11|A line plot shows data on a|number line|circle|map
+Measure Angles and Geometric Figures|A right angle measures|90°|45°|180°|An angle less than 90° is|acute|obtuse|straight
+Convert Measurements Using Multiplication and Division|3 m = ? cm|300|30|3,000|120 minutes = ? hours|2|12|20`.split('\n').map(x=>x.split('|'));
+const X={
+'اللغة العربية':`بَ، بُ، بِ: حرف واحد بثلاثة أصوات.|في اللغة العربية 28 حرفًا.|الحركة في «مِن»|الكسرة|الضمة|السكون
+الشَّمس: نكتب اللام ولا ننطقها.|الحروف الشمسية 14 والقمرية 14.|لام «الدار»|شمسية|قمرية|ليست للتعريف
+«قرأَ سالمٌ في المكتبةِ»: فعل ثم اسم ثم حرف واسم.|تُسمّى العربية «لغة الضاد».|«مدرسة»|اسم|فعل|حرف
+«السماءُ صافيةٌ»: مبتدأ ثم خبر.|العربية من اللغات الرسمية الست في الأمم المتحدة.|أكمل: الحديقةُ ___|جميلةٌ|جميلةً|جميلةٍ
+«زرعَ الفلاحُ القمحَ»: من زرع؟ الفلاح. ماذا زرع؟ القمح.|يُحتفل باليوم العالمي للغة العربية في 18 ديسمبر.|علامة المفعول به المفرد|الفتحة|الضمة|الكسرة
+«الولدُ نشيطٌ» تصبح «كان الولدُ نشيطًا».|من أخوات كان: ظلّ وبات وما زال.|ظلّ الجوُّ ___|باردًا|باردٌ|باردٍ
+«العلمُ نافعٌ» تصبح «إنّ العلمَ نافعٌ».|«لعلّ» تفيد الرجاء.|«لكنّ» تفيد|الاستدراك|التمني|التشبيه
+«أمي كالشمس في الدفء»: وجه الشبه هو الدفء.|التشبيه البليغ يحذف الأداة ووجه الشبه.|«الجندي أسد» تشبيه|بليغ|مفصّل|ليس تشبيهًا`,
+'الرياضيات':`6 + 7 = 6 + 4 + 3 = 13|A "googol" is 1 followed by 100 zeros.|6 + 6|12|11|14
+58 = 5 tens + 8 ones|Our number system uses just ten digits.|50 + 7|57|507|12
+4 × 5 = 5 + 5 + 5 + 5 = 20|Any number times 0 is 0.|8 × 5|40|45|35
+3/6 = 1/2 (divide top and bottom by 3)|Fraction comes from a Latin word meaning "to break".|1/4 + 2/4|3/4|3/8|1/2
+2.5 + 0.75 = 3.25|The metric system is based on tens.|3.4 - 1.2|2.2|4.6|2.02
+10% of 80 = 8, so 30% = 24|Percent means "per hundred".|50% of 90|45|40|50
+3x = 12, so x = 4|The word "algebra" comes from Arabic: al-jabr.|x - 6 = 2, x =|8|4|-4
+y = 2x + 1: when x = 3, y = 7|A right triangle obeys a² + b² = c².|y = 4x, x = 3, y =|12|7|43`,
+'English':`c + a + t = cat|English has 26 letters but about 44 sounds.|Short i word|sit|kite|bike
+"The bird sings." bird = noun, sings = verb|"Go." is a complete sentence.|Verb in "Ali reads"|reads|Ali|none
+Topic: bees. Main idea: bees help plants grow.|Ask: what is it mostly about?|Supporting detail for "dogs help people"|guide dogs lead|cats nap|the sky is blue
+"The arid land got no rain." arid = dry|Readers meet new words through context.|"Famished, she ate fast." Famished means|very hungry|tired|angry
+"Her voice is like music." (simile)|A metaphor compares without like or as.|A metaphor|time is a thief|as cold as ice|boom!
+Claim: trees cool cities. Evidence: shaded streets measure cooler.|Strong writers also answer the other side.|A counterclaim is|an opposing view|a summary|a source
+"She wondered if he knew." (third person)|The narrator is not always the author.|"You open the door."|second person|first person|third person
+Theme: honesty builds trust.|Irony: what happens is the opposite of what we expect.|Hint of later events|foreshadowing|flashback|setting`,
+'العلوم':`Pluck a rubber band and watch it vibrate.|Sound cannot travel through empty space.|Light travels in|straight lines|circles|zigzags only
+Water: ice, liquid, vapour.|Water expands when it freezes.|Air is a|gas|solid|liquid
+Frog: egg, tadpole, frog.|A butterfly tastes with its feet.|A tadpole becomes a|frog|fish|snake
+A lamp turns electrical energy into light and heat.|Most energy on Earth comes from the Sun.|A fan turns electricity into|motion|food|water
+Earth takes about 365¼ days to orbit the Sun.|A day on Venus is longer than its year.|Largest planet|Jupiter|Saturn|Earth
+Animal cells have no cell wall.|Your body has trillions of cells.|Cells contain DNA mostly in the|nucleus|membrane|wall
+The Himalayas rose where two plates collided.|Plates move about as fast as fingernails grow.|Melted rock above ground|lava|magma core|sediment
+10 kg at 2 m/s² needs 20 N.|You weigh less on the Moon; your mass stays the same.|Every action has|an equal and opposite reaction|no reaction|double force`,
+'الدراسات الاجتماعية':`Doctors, teachers and bakers all help.|People everywhere greet each other in different ways.|Teaches students|teacher|pilot|farmer
+Find the compass rose to see directions.|A globe is a round model of Earth.|Opposite of north|south|east|west
+Cities have many buildings; farms have open land.|Tokyo is one of the largest urban areas.|A suburb is|near a city|in the ocean|at the pole
+Mountains, plains and deserts are landforms.|Antarctica is the largest desert.|Flat wide land|plain|peak|valley
+Colonists protested taxes without representation.|The US flag has 13 stripes for the first colonies.|First US president|George Washington|Abraham Lincoln|Benjamin Franklin
+Writing helped people keep records.|The Great Pyramid was the tallest building for millennia.|Egyptian writing|hieroglyphs|alphabet only|emoji
+Longitude lines meet at the poles.|Russia is the largest country by area.|0° longitude|Prime Meridian|Equator|Tropic
+Checks and balances limit each branch.|The US Constitution was written in 1787.|Interprets laws|courts|Congress|army`};
+const rn=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),fm=x=>x.toLocaleString('en-US');
+const num=(q,x,s=1,f=fm)=>{let k=rn(0,2);if(x-k*s<=0)k=0;return[q,f(x),...[0,1,2].filter(i=>i!=k).map(i=>f(x+(i-k)*s))]};
+const gen=[
+()=>{const p=rn(1,5),d=rn(1,9),v=d*10**p;return[`Value of the digit in the ${['','tens','hundreds','thousands','ten thousands','hundred thousands'][p]} place: ${fm(v+rn(0,9))}`,fm(v),fm(v*10),fm(v/10)]},
+()=>{const a=rn(2,10),b=rn(2,10);return rn(0,1)?num(`${a} × ${b}`,a*b,a):num(`${a*b} ÷ ${a}`,b)},
+()=>{const a=rn(12,99),b=rn(2,9);return num(`${a} × ${b}`,a*b,10)},
+()=>{const a=rn(12,60),b=rn(11,30);return num(`${a} × ${b}`,a*b,a)},
+()=>{const d=rn(3,9),q=rn(5,30),r=rn(1,d-1);return[`${q*d+r} ÷ ${d}`,`${q} R${r}`,`${q+1} R${r}`,`${q} R${(r+1)%d}`]},
+()=>{const a=rn(3,9),b=rn(6,12),c=rn(2,9);return num(`${a} boxes of ${b} pens, ${c} are used. How many are left?`,a*b-c,c)},
+()=>{const f=rn(3,9),n=f*rn(3,8),w=mix([...Array(20).keys()].map(i=>i+2).filter(i=>n%i));return[`Which is a factor of ${n}?`,''+f,''+w[0],''+w[1]]},
+()=>{const b=rn(3,9),a=rn(1,b-1),k=rn(2,5);return[`Which equals ${a}/${b}?`,`${a*k}/${b*k}`,`${a*k+1}/${b*k}`,`${a*k}/${b*k+1}`]},
+()=>{const d=rn(7,12),a=rn(1,3),b=rn(1,3);return[`${a}/${d} + ${b}/${d}`,`${a+b}/${d}`,`${a+b}/${2*d}`,`${a+b+1}/${d}`]},
+()=>{const n=rn(3,6),a=rn(2,4),d=rn(5,9);return[`${n} × ${a}/${d}`,`${n*a}/${d}`,`${n*a}/${n*d}`,`${n+a}/${d}`]},
+()=>{const a=rn(11,60),b=rn(11,39);return num(`${a/10} + ${b/10}`,a+b,1,x=>''+x/10)},
+()=>{const a=[rn(1,30),rn(1,30),rn(1,30),rn(31,50)];return num(`Range of ${a.join(', ')}`,Math.max(...a)-Math.min(...a),2)},
+()=>{const t=rn(0,1)?90:180,a=rn(2,t/5-2)*5;return num(`Two angles make ${t}°. One is ${a}°. The other is:`,t-a,5,x=>x+'°')},
+()=>{const [u,v,k]=[['m','cm',100],['hours','minutes',60],['kg','g',1000]][rn(0,2)],a=rn(2,9);return num(`${a} ${u} = ? ${v}`,a*k,k)}];
+const gradeGen=[()=>{const a=rn(2,10),b=rn(2,10);return num(`${a} + ${b}`,a+b)},()=>{const a=rn(1,9),b=rn(0,9);return num(`${a} tens and ${b} ones`,a*10+b,10)},gen[1],gen[7],gen[10],
+()=>{const p=[10,25,50][rn(0,2)],a=rn(2,12)*20;return num(`${p}% of ${a}`,a*p/100,5)},
+()=>{const m=rn(2,9),x=rn(3,12),c=rn(1,9);return num(`${m}x + ${c} = ${m*x+c}, x =`,x)},
+()=>{const m=rn(2,9),x=rn(2,9),c=rn(1,9);return num(`y = ${m}x + ${c}. If x = ${x}, y =`,m*x+c,m)}];
+const ten=f=>{const m=new Map();while(m.size<10){const q=f();m.set(q[0],q)}return[...m.values()]};
+const AR=`أول حرف في «موز»|م|و|ز;الحركة في «كَ»|الفتحة|الكسرة|الضمة;الحرف الأخير في «ديك»|ك|د|ي;أي كلمة تبدأ بالباء؟|بطة|تمر|ثوب;الحركة في «لِ»|الكسرة|الفتحة|السكون;عدد حروف «قلم»|3|2|4;أي كلمة فيها مد بالألف؟|باب|فيل|نور
+لام «القمر»|قمرية|شمسية|ليست للتعريف;لام «النجم»|شمسية|قمرية|ليست للتعريف;أي كلمة لامها قمرية؟|الجمل|الرمل|الصف;أي كلمة لامها شمسية؟|التين|العنب|الموز;تنوين «كتابٌ»|تنوين ضم|تنوين فتح|تنوين كسر;تاء «شجرة»|مربوطة|مفتوحة|أصلية ساكنة;عكس «فوق»|تحت|أمام|يمين
+«كتب»|فعل|اسم|حرف;«على»|حرف|اسم|فعل;«عصفور»|اسم|فعل|حرف;أي كلمة فعل؟|يزرع|حقل|من;أي كلمة اسم؟|مسجد|ذهب مسرعًا|إلى;جمع «قلم»|أقلام|قلمان|قلمين;مرادف «بيت»|منزل|حديقة|طريق
+المبتدأ في «السماءُ صافيةٌ»|السماءُ|صافيةٌ|لا يوجد;الخبر في «الدرسُ سهلٌ»|سهلٌ|الدرسُ|لا يوجد;المبتدأ يكون|مرفوعًا|منصوبًا|مجرورًا;أكمل: الطالبُ ___|مجتهدٌ|مجتهدًا|مجتهدٍ;أيها جملة اسمية؟|العلمُ نورٌ|ذهب الولدُ|اقرأْ;أكمل: ___ مفيدةٌ|القراءةُ|القراءةَ|القراءةِ;مثنى «المعلم» مرفوعًا|المعلمان|المعلمين|المعلمون
+الفاعل في «فتح الحارسُ البابَ»|الحارسُ|البابَ|فتح;المفعول في «قطف الولدُ الزهرةَ»|الزهرةَ|الولدُ|قطف;علامة الفاعل المفرد|الضمة|الفتحة|الكسرة;أكمل: شرب الطفلُ ___|الحليبَ|الحليبُ|الحليبِ;أكمل: حضر ___|المديرُ|المديرَ|المديرِ;الفعل في «يرسم سعيدٌ شجرةً»|يرسم|سعيدٌ|شجرةً;فاعل جمع مذكر سالم|فاز اللاعبون|فاز اللاعبين|رأيت اللاعبين
+اسم كان يكون|مرفوعًا|منصوبًا|مجرورًا;أكمل: كان المطرُ ___|غزيرًا|غزيرٌ|غزيرٍ;أكمل: أصبح ___ مشرقًا|الصباحُ|الصباحَ|الصباحِ;من أخوات كان|ليس|إنّ|لكنّ;«صار» تفيد|التحول|النفي|التمني;«ليس» تفيد|النفي|الرجاء|التوكيد;اسم كان في «كان البحرُ هادئًا»|البحرُ|هادئًا|كان
+خبر إنّ يكون|مرفوعًا|منصوبًا|مجرورًا;أكمل: إنّ الصبرَ ___|جميلٌ|جميلًا|جميلٍ;أكمل: ليت ___ يعود|الشبابَ|الشبابُ|الشبابِ;«إنّ» تفيد|التوكيد|التمني|النفي;«كأنّ» تفيد|التشبيه|الاستدراك|الرجاء;من أخوات إنّ|لعلّ|كان|ظلّ;اسم إنّ في «إنّ الحقَّ واضحٌ»|الحقَّ|واضحٌ|إنّ
+المشبه في «الأم كالشمس»|الأم|الشمس|الكاف;وجه الشبه في «هو كالبحر في الكرم»|الكرم|البحر|هو;«رأيت أسدًا يخطب» فيها|استعارة|سجع|طباق;الطباق هو الجمع بين|الضدين|المترادفين|المتشابهين;أي جملة فيها طباق؟|يعلم السر والعلن|العلم نور|هو كالأسد;السجع هو|توافق أواخر الفواصل|ذكر الضد|حذف الأداة;«ضحكت الأزهار» أسلوب|تشخيص|طباق|سجع`.split('\n').map(l=>l.split(';').map(q=>q.split('|')));
+const H=[['Each place is 10 times the place to its right.','In 45,000 the 5 is worth 5,000.'],['Multiplication and division undo each other.','6 × 7 = 42, so 42 ÷ 7 = 6.'],['Break the number into tens and ones.','34 × 6 = 180 + 24 = 204.'],['Use partial products.','23 × 15 = 230 + 115 = 345.'],['Divide, then keep what is left as the remainder.','47 ÷ 5 = 9 R2.'],['Do one step at a time.','3 × 12 = 36, then 36 − 5 = 31.'],['A factor divides a number with nothing left over.','6 is a factor of 24.'],['Multiply top and bottom by the same number.','2/3 = 4/6.'],['With like denominators, add only the numerators.','2/8 + 3/8 = 5/8.'],['Multiply the whole number by the numerator.','3 × 2/5 = 6/5.'],['Line up the decimal points.','0.3 + 0.45 = 0.75.'],['Range = largest − smallest.','2, 5, 9: range = 7.'],['A right angle is 90° and a straight angle is 180°.','180° − 60° = 120°.'],['Bigger unit to smaller unit: multiply.','3 m = 3 × 100 = 300 cm.']];
+const streak=()=>{let i=S.days.includes(day())?0:1,n=0;while(S.days.includes(day(i++)))n++;return n};
+const track=ok=>{const d=day();if(!S.days.includes(d))S.days.push(d);const a=S.act[d]=S.act[d]||[0,0];a[0]++;if(ok)a[1]++;if(S.today.d!=d)S.today={d,n:0,ok:0};S.today.n++;if(ok)S.today.ok++};
+const say=t=>{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=/[\u0600-\u06FF]/.test(t)?'ar-SA':'en-US';u.rate=.8;speechSynthesis.speak(u)};
+const LV=['مبتدئ','متوسط','متقدم'],level=n=>S.lv[n+S.g]??1;
+const party=()=>{if(S.calm||matchMedia('(prefers-reduced-motion:reduce)').matches)return;for(let i=0;i<30;i++){const c=document.createElement('span');c.textContent=['🎉','⭐','🎈'][i%3];c.style.cssText=`position:fixed;top:-40px;left:${Math.random()*92}%;font-size:28px;pointer-events:none`;document.body.append(c);c.animate({transform:`translateY(${innerHeight+80}px) rotate(360deg)`},{duration:1500+Math.random()*1500}).onfinish=()=>c.remove()}};
+const badges=()=>[[1,'🐣 البداية'],[20,'🦅 الصقر'],[50,'🚀 المستكشف'],[100,'👑 العالِم']].map(([n,t])=>`<span class="badge" style="opacity:${S.stars>=n?1:.5}">${t} ${S.stars>=n?'✓':n+'⭐'}</span>`).join('');
+let ac;
+const tone=ok=>{if(S.mute)return;try{ac=ac||new AudioContext();(ok?[660,880]:[220]).forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g).connect(ac.destination);o.start(ac.currentTime+i*.12);o.stop(ac.currentTime+i*.12+.12)})}catch(e){}};
+function daily(){const d=day(),list=[['10 إجابات صحيحة',S.today.d==d&&S.today.ok>=10],['أكمل اختبارًا واحدًا',S.hist.some(h=>h.d==d)],['العب السباق أو اكتشف الكلمة',!!S.done['play'+d]]];
+if(list.every(x=>x[1])&&!S.done['daily'+d]){S.done['daily'+d]=1;S.stars+=5;save();party()}
+return`<div class="panel"><b>🎯 تحديات اليوم (⭐5 عند إكمالها)</b>${list.map(([n,ok])=>`<div>${ok?'✅':'⬜'} ${n}</div>`).join('')}</div>`}
+const report=()=>{const a=Object.entries(S.stats||{}).map(([n,[ok,t]])=>[n,Math.round(ok*100/t),t]).sort((x,y)=>x[1]-y[1]);return`<details class="panel"><summary>👨‍👩‍👧 تقرير ولي الأمر</summary>${a.length?a.map(([n,p,t])=>`<p><bdi>${n}</bdi>: ${p}% من ${t} سؤال ${p<70?'⚠️ يحتاج مراجعة':'✅'}</p>`).join(''):'<p>لا توجد إجابات بعد.</p>'}</details>`};
+function tf(){const l=mix(['اللغة العربية','English','العلوم','الدراسات الاجتماعية'].flatMap(n=>{const p=G[n][3].split('\n')[S.g-1].split('|');return[p.slice(2,6),p.slice(6,10),X[n].split('\n')[S.g-1].split('|').slice(2,6)]})).slice(0,8).map(([q,c,w])=>{const t=Math.random()<.5;return[`${q} ← ${t?c:w}`,t?'صح':'خطأ',t?'خطأ':'صح']});quiz('صح أم خطأ',l,'rw'+S.g,tf)}
+function mc(){quiz('تحدي الرياضيات',[-2,-1,0].flatMap((o,i)=>ten(gradeGen[Math.max(0,S.g+o)]).slice(0,[3,4,3][i])),'mc'+S.g,mc)}
+function fill(){quiz('أكمل الجملة',mix(FILL[S.age].split(';').map(x=>x.split('|'))),'fill'+S.age,fill)}
+function mem(){let open=[],found=0,moves=0;const P=PAIRS[S.age];scrollTo(0,0);app.innerHTML=`${back}<div class="panel"><p id="fb" aria-live="polite">طابق كل كلمة مع ضدها</p><div class="opts"></div></div>`;
+mix(P.flatMap((p,k)=>p.map(t=>[t,k]))).forEach(([t,k])=>{const b=document.createElement('button');b.textContent='❔';b.setAttribute('aria-label','بطاقة مخفية');b.onclick=()=>{if(open.length>1||b.textContent!='❔')return;b.textContent=t;b.removeAttribute('aria-label');open.push([b,k]);if(open.length<2)return;moves++;const match=open[0][1]==open[1][1];tone(match);if(match){open.forEach(o=>o[0].className='yes');open=[];if(++found==P.length){const key='mem'+S.age;if(!S.done[key]){S.done[key]=1;S.stars+=3}track(true);save();party();$('#fb').textContent=`🎉 أنهيت في ${moves} محاولة`}}else setTimeout(()=>{open.forEach(o=>{o[0].textContent='❔';o[0].setAttribute('aria-label','بطاقة مخفية')});open=[]},900)};$('.opts').append(b)})}
+let timer;
+const LN=['سهل','متوسط','صعب'],at=l=>Math.min(7,Math.max(0,S.g-2+l));
+function race(l){clearInterval(timer);scrollTo(0,0);
+if(l==null){app.innerHTML=`${back}<div class="panel"><h2>⚡ اختر مستوى السباق</h2><div class="row">${LN.map((n,i)=>`<button data-rl="${i}">${n} · 🏅 ${esc(S.best['race'+S.g+'-'+i]||0)}</button>`).join('')}</div></div>`;return}
+let t=60,n=0;const stop=Date.now()+60000,k='race'+S.g+'-'+l;
+app.innerHTML=`${back}<div class="panel"><div class="row"><b id="t">⏱️ 60</b><b id="n" role="status">✅ 0</b></div><progress id="p" max="60" value="60" aria-label="الوقت المتبقي"></progress><div class="q" id="rq" dir="ltr"></div><div class="opts" dir="ltr"></div></div>`;
+const ask=()=>{const[q,c,...w]=gradeGen[at(l)]();$('#rq').textContent=q;const box=$('.opts');box.innerHTML='';mix([c,...w]).forEach(o=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>{const ok=o==c;tone(ok);track(ok);if(ok){n++;save();$('#n').textContent='✅ '+n;ask();$('.opts button').focus()}else{b.className='no shake';b.disabled=true}};box.append(b)})};ask();
+timer=setInterval(()=>{if(!$('#p'))return clearInterval(timer);t=Math.max(0,Math.ceil((stop-Date.now())/1000));$('#p').value=t;$('#t').textContent='⏱️ '+t;if(!t){clearInterval(timer);const b=parseInt(S.best[k])||0,gain=Math.max(0,n-b);S.best[k]=Math.max(n,b);S.stars+=gain;S.done['play'+day()]=1;if(gain)party();home(`⚡ ${n} صحيحة. رقمك القياسي ${S.best[k]} · ⭐ +${gain}`)}},1000)}
+function cards(){scrollTo(0,0);const r=Object.keys(S.review).length;app.innerHTML=`${back}<div class="panel"><h2>🃏 بطاقات المعرفة</h2><p><label>المادة <select id="cs">${Object.keys(G).map(n=>`<option>${n}</option>`).join('')}</select></label> <label>المستوى <select id="cl">${LN.map((n,i)=>`<option value="${i}" ${i==1?'selected':''}>${n}</option>`).join('')}</select></label></p><div class="row"><button class="go" data-deal>ابدأ</button>${r?`<button data-rev>🔁 للمراجعة (${r})</button>`:''}</div></div>`}
+function deck(list){let i=0,open=false;const show=()=>{if(!list.length)return home('أنهيت بطاقات المراجعة 🎉');const[q,a]=list[i%=list.length];app.innerHTML=`${back}<p>${i+1} / ${list.length}</p><button class="flip" dir="auto" aria-live="polite"></button><div class="row"><button data-x="1">🔖 أحتاج مراجعة</button><button class="go" data-x="0">✅ عرفتها</button></div>`;const f=$('.flip'),paint=()=>f.textContent=open?'✅ '+a:`❓ ${q} (اضغط للإجابة)`;paint();f.onclick=()=>{open=!open;paint();if(!S.calm)f.animate?.({transform:['rotateY(90deg)','rotateY(0)']},300)};
+app.querySelectorAll('[data-x]').forEach(b=>b.onclick=e=>{e.stopPropagation();open=false;if(+b.dataset.x){S.review[q]=a;i++}else if(S.review[q]!=null){delete S.review[q];i++}else i++;save();if(i>=list.length)return home('أنهيت البطاقات 👏');show()})};show()}
+function guess(){const[word,e]=mix(WD[S.age])[0].split('|');let miss=0;const got=new Set();scrollTo(0,0);
+const letters=mix([...new Set([...word,...mix([...'ابتثجحخدرزسشصطعفقكلمنهوي']).filter(c=>!word.includes(c)).slice(0,5)])]);
+app.innerHTML=`${back}<div class="panel"><h2>🔎 اكتشف الكلمة</h2><div class="q">${e}</div><div class="q" id="t"></div><p id="fb" role="status">لديك 6 محاولات</p><div class="opts"></div></div>`;
+const paint=()=>$('#t').textContent=[...word].map(c=>got.has(c)?c:'ـ').join(' ');paint();
+const end=m=>{app.querySelectorAll('.opts button').forEach(b=>b.disabled=true);$('#fb').textContent=m;S.done['play'+day()]=1;save();say(word);const n=document.createElement('button');n.textContent='كلمة أخرى';n.className='on';n.dataset.guess='';$('.panel').append(n)};
+letters.forEach(l=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{b.disabled=true;if(word.includes(l)){got.add(l);b.className='yes';paint();tone(true);if([...word].every(c=>got.has(c))){if(!S.done['w'+word]){S.done['w'+word]=1;S.stars+=2}party();end('🎉 أحسنت!')}}else{b.className='no';tone(false);if(++miss==6){$('#t').textContent=word;end('الكلمة هي '+word+'، محاولة جميلة 💪')}else $('#fb').textContent=`بقي ${6-miss}`+(miss==3?` · تلميح: تبدأ بحرف ${word[0]}`:'')}};$('.opts').append(b)})}
+function lesson(n,skip){scrollTo(0,0);if(!G[n]){const l=O[n][3].split('~')[S.age].split(';').map(x=>x.split('|'));return quiz(n,mix(l))}
+const p=G[n][3].split('\n')[S.g-1].split('|'),e=X[n].split('\n')[S.g-1].split('|'),list=n=='الرياضيات'?null:[p.slice(2,6),p.slice(6,10),e.slice(2,6),...(n=='اللغة العربية'?AR[S.g-1]:[])];
+app.innerHTML=`${back}<div class="panel"><div class="q" dir="auto">💡 ${p[0]}</div><p dir="auto">${p[1]}</p><p dir="auto"><b>✍️ مثال:</b> <bdi>${e[0]}</bdi></p><p dir="auto">🤯 <b>هل تعلم؟</b> <bdi>${e[1]}</bdi></p><button id="hear">🔊 استمع</button> <button class="go" id="start">ابدأ التحدي</button></div>`;$('#hear').onclick=()=>say(p[1]+' '+e[0]);$('#start').onclick=()=>quiz(n,list?mix(list).slice(0,10):ten(gradeGen[Math.min(7,Math.max(0,S.g-2+level(n)))]));if(skip)$('#start').click()}
+function quiz(n,list,key,again){let i=0,score=0;const wrong=[],k=key||n+S.g,lv=level(n);if(G[n]||O[n])S.last=n;
+if(!key)list=list.slice(0,[5,8,10][lv]);
+const why=key?(key[0]=='t'?H[+key.slice(1)][0]:''):G[n]?G[n][3].split('\n')[S.g-1].split('|')[1]:'';
+const end=()=>{const pt=x=>{if(S.pts[x]!=null)return S.pts[x];const[a,b]=String(S.best[x]||'0/1').split('/').map(Number);return Math.round(Math.min(10,b||1)*(a||0)/(b||1))},now=Math.round(Math.min(10,list.length)*score/list.length),own=pt(k),before=O[n]?Math.max(own,...[1,2,3,4,5,6,7,8].filter(g=>(g<3?0:g<6?1:2)==S.age).map(g=>pt(n+g))):own,gain=Math.max(0,now-before),r=score/list.length;S.stars+=gain;if(now>=own){S.pts[k]=now;S.best[k]=score+'/'+list.length}S.hist=[...S.hist,{k,s:score,t:list.length,d:day()}].slice(-100);if(!key)S.lv[n+S.g]=r>=.8?Math.min(2,lv+1):r<.6?Math.max(0,lv-1):lv;save();if(r==1)party();
+app.innerHTML=`${back}<div class="panel"><div class="q">${score} / ${list.length}</div><p>⭐ +${gain} (تُمنح عند تحسين أفضل نتيجة)</p><p>${r<.6?'راجع الدرس ثم حاول مجددًا 💪':r>=.8?'ممتاز! 🎉':'أحسنت، اقتربت!'}${key?'':' · المستوى القادم: '+LV[level(n)]}</p>${wrong.map(w=>`<p dir="auto">❌ <bdi>${w[0]}</bdi> ← <bdi>${w[1]}</bdi></p>`).join('')}<p>المحاولات السابقة: <bdi>${S.hist.filter(h=>h.k==k).slice(-5).map(h=>h.s+'/'+h.t).join('، ')}</bdi></p><button class="go" id="again">🔁 إعادة المحاولة</button> ${key?'':`<button data-go="${n}">📖 مراجعة الدرس</button>`}</div>`;
+$('#again').onclick=()=>again?again():key?quiz(n,ten(gen[+key.slice(1)]),key):lesson(n,true)};
+const next=()=>{if(i==list.length)return end();const[q,c,...w]=list[i];let done=false;
+app.innerHTML=`${back}<div class="panel"><progress value="${i}" max="${list.length}" aria-label="التقدم"></progress><div class="q" dir="auto">${q}</div><button id="hear">🔊 استمع</button><div class="opts"></div><p id="fb" role="status" dir="auto"></p></div>`;$('#hear').onclick=()=>say(q);
+mix([c,...(lv==0&&!key?w.slice(0,1):w)]).forEach(o=>{const b=document.createElement('button');b.textContent=o;b.dir='auto';b.onclick=()=>{if(done)return;done=true;const ok=o==c;tone(ok);track(ok);const key2=key?n:n+' · صف '+S.g,rec=S.stats[key2]=S.stats[key2]||[0,0];rec[0]+=ok?1:0;rec[1]++;document.querySelectorAll('.opts button').forEach(x=>{x.disabled=true;if(x.textContent==c)x.className='yes'});if(ok)score++;else{b.className='no shake';wrong.push([q,c])}save();$('#fb').textContent=(ok?'✅ أحسنت!':'الإجابة الصحيحة: '+c)+(why?' 💡 '+why:'');more(()=>{i++;next()})};$('.opts').append(b)})};next()}
+function more(f){const n=document.createElement('button');n.textContent='التالي';n.className='on';n.onclick=f;$('.panel').append(n)}
+function build(i){if(i==3)return home('ركّبت كل الكلمات! 🧱🎉');const[word,e]=W[S.age][i].split(' ');let t='',miss=0;scrollTo(0,0);
+app.innerHTML=`${back}<div class="panel"><div class="q">${e}</div><button id="hear">🔊 استمع</button><div class="q" id="t">؟</div><div class="opts"></div><p id="fb">اضغط الحروف بالترتيب من أول الكلمة.</p></div>`;$('#hear').onclick=()=>say(word);
+mix([...word]).forEach(l=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{if(l!=word[t.length]){miss++;$('#fb').textContent=`تلميح: الحرف رقم ${t.length+1} من ${word.length}${miss>1?' هو «'+word[t.length]+'»':'، استمع للكلمة'}`;if(miss==1)say(word);if(miss>1)[...app.querySelectorAll('.opts button')].find(x=>!x.disabled&&x.textContent==word[t.length])?.classList.add('hint');return}t+=l;miss=0;app.querySelectorAll('.hint').forEach(x=>x.classList.remove('hint'));b.disabled=true;b.className='yes';$('#t').textContent=t;if(t==word){if(!S.done[word]){S.done[word]=1;S.stars+=2}track(true);save();say(word);$('#fb').textContent='✅ أحسنت!';more(()=>build(i+1))}};$('.opts').append(b)})}
+function people(){scrollTo(0,0);app.innerHTML=`<button data-home>→ الرئيسية</button><div class="panel"><h2>ملفات الأطفال</h2><div class="row">${DB.list.map(p=>`<button class="${p.id==S.id?'on':''}" data-use="${p.id}">${p.av} ${esc(p.name)} · صف ${p.g}</button>`).join('')}</div><p><label>الاسم <input id="nm" maxlength="20" value="${esc(S.name)}"></label></p><div class="row">${AV.map(a=>`<button class="${a==S.av?'on':''}" data-av="${a}">${a}</button>`).join('')}</div><div class="row"><button class="go" data-rename>حفظ الاسم</button><button data-add>➕ ملف جديد بهذا الاسم</button></div><h2>لولي الأمر</h2><p><label>رمز ولي الأمر <input id="pp" type="password" inputmode="numeric" maxlength="4"></label></p><button data-del>🗑 حذف الملف المحدد</button><p id="msg" role="status"></p><h2>النسخ الاحتياطي</h2><textarea id="bk" rows="4" dir="ltr" aria-label="النسخة الاحتياطية">${esc(JSON.stringify({...DB,pin:undefined}))}</textarea><div class="row"><a download="falcon-backup.json" href="data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify({...DB,pin:undefined}))}">تنزيل الملف</a><input type="file" id="file" accept=".json" aria-label="اختر ملف النسخة"><button data-restore>استعادة (تستبدل كل الملفات)</button></div><p>إن لم يبدأ التنزيل فانسخ النص واحفظه.</p></div>`;
+$('#file').onchange=async e=>{$('#bk').value=await e.target.files[0].text()}}
+const auth=()=>{const v=$('#pp').value;if(!/^\d{4}$/.test(v)||(DB.pin&&v!=DB.pin)){$('#msg').textContent='أدخل رمز ولي الأمر الصحيح (4 أرقام)';return false}DB.pin=v;persist();return true};
+function remove(b){if(!auth())return;if(DB.list.length<2)return $('#msg').textContent='لا يمكن حذف الملف الوحيد.';if(b.dataset.sure!=S.id){b.dataset.sure=S.id;b.textContent='اضغط مرة أخرى لحذف '+S.name;return}DB.list=DB.list.filter(p=>p.id!=S.id);use(DB.list[0].id);persist();people()}
+function restore(){if(!auth())return;try{const t=$('#bk').value;if(t.length>2e6)throw 0;const x=load(JSON.parse(t));DB.list=x.list;use(x.id);persist();home('تمت استعادة النسخة ✅')}catch(e){$('#msg').textContent='ملف غير صالح، لم يتغير شيء.'}}
+let unlocked=false;
+function parent(){scrollTo(0,0);if(!unlocked){app.innerHTML=`${back}<div class="panel"><p>${DB.pin?'أدخل الرمز':'أنشئ رمزًا من 4 أرقام'}</p><input id="pin" type="password" inputmode="numeric" maxlength="4" aria-label="رمز ولي الأمر"> <button class="go" data-pin>دخول</button><p id="msg">حماية بسيطة لمنع دخول الطفل، وليست نظام مصادقة آمنًا.</p></div>`;return}
+const acts=Object.values(S.act),n=acts.reduce((a,x)=>a+x[0],0),ok=acts.reduce((a,x)=>a+x[1],0),mins=Math.round(Object.values(S.time).reduce((a,x)=>a+x,0)/60),lessons=new Set(S.hist.filter(h=>G[h.k.slice(0,-1)]||O[h.k.slice(0,-1)]||h.k[0]=='t').map(h=>h.k)).size;
+const chart=c=>{const v=[...Array(c).keys()].reverse().map(i=>[day(i),(S.act[day(i)]||[0])[0]]),m=Math.max(1,...v.map(x=>x[1]));return`<h3>آخر ${c} يومًا: ${v.reduce((a,x)=>a+x[1],0)} إجابة</h3><div class="bars" role="img" aria-label="عدد الإجابات يوميًا">${v.map(([d,x])=>`<i title="${d}: ${x}" style="height:${x/m*100}%"></i>`).join('')}</div>`};
+const safe=t=>'"'+String(t).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+const csv='\ufeff'+[['الطفل',S.name],['الصف',S.g],['المادة','صحيحة','الأسئلة'],...Object.entries(S.stats).map(([k,v])=>[k,...v]),['التاريخ','الإجابات','الصحيحة'],...Object.entries(S.act).map(([d,v])=>[d,...v])].map(r=>r.map(safe).join(',')).join('\n');
+app.innerHTML=`${back}<div class="panel"><h2>${S.av} ${esc(S.name)} · الصف ${S.g}</h2><p>⏱️ ${mins} دقيقة · 📚 ${lessons} دروس · 🎯 ${n?Math.round(ok*100/n):0}% صحيحة · ⭐ ${S.stars} · 🔥 ${streak()}</p><div class="row">${badges()}</div>${chart(7)}${chart(30)}</div>${report().replace('<details ','<details open ')}<div class="panel"><a download="falcon-report.csv" href="data:text/csv;charset=utf-8,${encodeURIComponent(csv)}">تنزيل CSV</a><textarea rows="3" aria-label="التقرير بصيغة CSV">${esc(csv)}</textarea><p>للحفظ PDF استخدم أمر الطباعة في المتصفح.</p></div>`}
+const mix=a=>{const r=[...a];for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return r};
+const card=(n,v)=>`<button style="--c:${v[1]}" data-go="${n}"><i>${v[0]}</i>${n}<small>${v[2]}</small>${S.best[n+S.g]?`<small>🏅 ${S.best[n+S.g]}</small>`:''}</button>`;
+function home(msg){save();const t=S.today.d==day()?S.today:{n:0,ok:0},weak=[...Object.keys(G),...Object.keys(O)].filter(n=>{const h=S.hist.filter(h=>h.k==n+S.g).pop();return h&&h.s/h.t<.6});
+const dc=daily();save();app.innerHTML=`<section class="hero"><div><h1>${S.av} أهلًا ${esc(S.name)}!</h1><p>${msg||'تعلّم وكأنك تلعب 🎮'}</p><p>🎓 الصف ${S.g} · 🏆 المستوى ${Math.floor(S.stars/10)+1} · ⭐ ${S.stars} · 🔥 ${streak()} يوم متتالٍ</p><p>📊 اليوم: ${t.ok} صحيحة من ${t.n}</p><button class="go" data-go="${G[S.last]||O[S.last]?S.last:'اللغة العربية'}">▶ متابعة التعلّم</button> <button data-people>👧 الملفات</button></div><div class="float" aria-hidden="true">${['🔢','🔤','📖','🔬','🚀','🌍'].map(x=>`<span>${x}</span>`).join('')}</div></section>
+${dc}${weak.length?`<div class="panel">💪 نقترح مراجعة: ${weak.map(n=>`<button data-go="${n}">${n}</button>`).join(' ')}</div>`:''}
+<div class="row">${[1,2,3,4,5,6,7,8].map(n=>`<button class="${S.g==n?'on':''}" data-g="${n}" aria-pressed="${S.g==n}">صف ${n}</button>`).join('')}</div>
+<div class="row badges">${badges()}<span class="badge" style="opacity:${streak()>2?1:.5}">🔥 3 أيام</span></div><div class="row games"><button data-race>⚡ سباق الدقيقة</button><button data-cards>🃏 بطاقات المعرفة</button></div><div class="row games"><button data-tf>✔️ صح أم خطأ</button><button data-mem>🧠 الذاكرة</button><button data-mc>➗ تحدي الرياضيات</button><button data-guess>🔎 اكتشف الكلمة</button><button data-fill>✏️ أكمل الجملة</button></div><div class="row"><button data-parent>👨‍👩‍👧 لوحة ولي الأمر</button><button data-mute aria-pressed="${S.mute}">${S.mute?'🔇 المؤثرات متوقفة':'🔊 المؤثرات تعمل'}</button><button data-calm aria-pressed="${S.calm}">${S.calm?'⏸ الحركة متوقفة':'✨ الحركة تعمل'}</button></div><h2>المواد الأساسية</h2><div class="grid">${Object.entries(G).map(([n,v])=>card(n,v)).join('')}</div><div class="row"><button class="go" data-build>🧱 ركّب الكلمة العربية</button></div>
+${topics()}<h2>مواد إثرائية</h2><div class="grid">${Object.entries(O).map(([n,v])=>card(n,v)).join('')}</div>`}
+setInterval(()=>{if(!document.hidden&&DB.list.length){const d=day();S.time[d]=(S.time[d]||0)+15;persist()}},15000);
+function maths(){const r=n=>1+Math.floor(Math.random()*n);let a=r(9),b=r(9),q,x,d=1;
+if(S.age==0){q=`${a} + ${b}`;x=a+b}else if(S.age==1){q=`${a} × ${b}`;x=a*b}else{a=r(9)*20;b=[10,25,50][r(3)-1];q=`${b}% of ${a}`;x=a*b/100;d=5}
+const low=Math.min(r(3)-1,Math.ceil(x/d)-1),w=mix([0,1,2].filter(i=>i!=low)).map(i=>''+(x+(i-low)*d));return[[q,''+x,...w]]}
+const topicURL=i=>`https://media.pk12ls.com/curriculum/math/enVisionFlorida_2023/family_engage/g04${[8,9,12,14].includes(i+1)?'a':''}_t${String(i+1).padStart(2,'0')}_overview_en.html`;
+function topics(){return S.g!=4?'':`<h2>📐 Grade 4 Math: 14 Topics</h2><div dir="ltr">${T.map((t,i)=>`<div class="panel" style="text-align:left"><b>Topic ${i+1}: ${t[0]}</b><p>💡 ${H[i][0]}<br>✍️ ${H[i][1]}</p><div class="row"><button class="go" data-topic="${i}">Practice ${S.best['t'+i]?'🏅 '+S.best['t'+i]:''}</button><a href="${topicURL(i)}" target="_blank" rel="noopener" style="color:inherit">👪 Savvas family page</a></div></div>`).join('')}</div>`}
+const back='<button data-home>→ الرئيسية</button>';
+app.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(Object.keys(d).length){clearInterval(timer);window.speechSynthesis?.cancel()}if('people'in d)return people();if('tf'in d)return tf();if('mc'in d)return mc();if('fill'in d)return fill();if('mem'in d)return mem();if('parent'in d){unlocked=false;return parent()}if('pin'in d){const v=$('#pin').value;if(!/^\d{4}$/.test(v)||(DB.pin&&v!=DB.pin)){$('#msg').textContent='الرمز غير صحيح (4 أرقام)';return}DB.pin=v;unlocked=true;persist();return parent()}if('mute'in d){S.mute=!S.mute;return home()}if('calm'in d){S.calm=!S.calm;return home()}if(d.use){use(d.use);return home()}if(d.av){S.av=d.av;S.name=$('#nm').value.trim()||S.name;save();return people()}if('rename'in d){S.name=$('#nm').value.trim()||S.name;save();return people()}if('add'in d){const p=clean({name:$('#nm').value.trim(),g:S.g});DB.list.push(p);use(p.id);save();return people()}if('restore'in d)return restore();if('del'in d)return remove(b);if('topic'in d){return quiz('Topic '+(+d.topic+1),ten(gen[d.topic]),'t'+d.topic)}if('race'in d)return race();if(d.rl)return race(+d.rl);if('deal'in d)return deck(mix(pool($('#cs').value,+$('#cl').value)));if('rev'in d)return deck(Object.entries(S.review));if('guess'in d)return guess();if('cards'in d)return cards();if('home'in d)clearInterval(timer);if(d.g){S.g=+d.g;S.age=S.g<3?0:S.g<6?1:2;home()}else if(d.go)lesson(d.go);else if('build'in d)build(0);else if('home'in d)home()};
+new MutationObserver(()=>{if(!app.querySelector('h1'))app.insertAdjacentHTML('afterbegin','<h1 class="sr">صقور التعلّم</h1>');if(document.activeElement==document.body)app.focus({preventScroll:true})}).observe(app,{childList:true});
+boot();
+</script>
+</body>
+</html>
